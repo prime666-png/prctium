@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Киносеть «Экран» — Мобильная версия</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #eef1f5;
+      color: #1c222b;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      padding: 18px 16px 20px;
+      align-self: flex-start;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .company {
+      font-size: 13px;
+      color: #5b6675;
+      font-weight: 600;
+    }
+    .version {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1558d6;
+      background: #e8f0fe;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    h1 {
+      font-size: 20px;
+      margin-bottom: 14px;
+      color: #111827;
+    }
+    .field { margin-bottom: 10px; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #374151;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      background: #fff;
+    }
+    input:focus {
+      border-color: #1d63ed;
+      box-shadow: 0 0 0 2px rgba(29, 99, 237, 0.15);
+    }
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      margin-bottom: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #btnCalc { background: #1d63ed; color: #ffffff; }
+    #btnClear { background: #e5e7eb; color: #1f2937; }
+    #btnReceive {
+      width: 100%;
+      margin-bottom: 12px;
+      background: #0f766e;
+      color: #ffffff;
+    }
+    #result {
+      min-height: 22px;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #111827;
+    }
+    #result.error { color: #c62828; }
+    .receive-panel {
+      display: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .receive-panel video {
+      width: 100%;
+      border-radius: 8px;
+      background: #111827;
+      max-height: 200px;
+      object-fit: cover;
+    }
+    .receive-status {
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #b45309;
+      text-align: center;
+    }
+    .receive-status.done { color: #15803d; }
+    .receive-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-small {
+      padding: 7px 10px;
+      font-size: 12px;
+      background: #e5e7eb;
+      color: #1f2937;
+    }
+    .history-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    .history-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      padding: 10px;
+      min-height: 100px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <span class="company">Киносеть «Экран»</span>
+      <span class="version" id="appVersion">v0.2.3_dev</span>
+    </div>
+    <h1>Билетный сбор сеанса</h1>
+
+    <div class="field">
+      <label for="txtEmployee">Сотрудник</label>
+      <input id="txtEmployee" type="text" placeholder="Необязательно">
+    </div>
+    <div class="field">
+      <label for="txtHall">Зал</label>
+      <input id="txtHall" type="text" placeholder="Например: 1">
+    </div>
+    <div class="field">
+      <label for="txtSeats">Места</label>
+      <input id="txtSeats" type="text" placeholder="Например: 100">
+    </div>
+    <div class="field">
+      <label for="txtFormat">Формат</label>
+      <input id="txtFormat" type="text" placeholder="2D, 3D или IMAX">
+    </div>
+    <div class="field">
+      <label for="txtSession">Сеанс</label>
+      <input id="txtSession" type="text" placeholder="обычно или утро">
+    </div>
+
+    <div class="buttons">
+      <button id="btnCalc" type="button">Рассчитать</button>
+      <button id="btnClear" type="button">Очистить</button>
+    </div>
+
+    <button id="btnReceive" type="button">Принять с компьютера</button>
+
+    <div id="receivePanel" class="receive-panel">
+      <video id="cameraPreview" autoplay playsinline muted></video>
+      <div id="receiveStatus" class="receive-status">Наведите камеру на QR-код</div>
+      <div class="receive-actions">
+        <button id="btnStopReceive" type="button" class="btn-small">Остановить приём</button>
+      </div>
+    </div>
+
+    <div id="result"></div>
+
+    <div class="history-title">История запросов</div>
+    <div id="historyBox" class="history-box">История пуста</div>
+
+    <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+      <span class="history-title" style="margin:0;">Журнал (journal.log)</span>
+      <button id="btnToggleLog" type="button" class="btn-small" style="flex:0;">Показать</button>
+    </div>
+    <div id="journalBox" class="history-box" style="display:none; margin-top:6px; font-family:monospace; font-size:12px;">Журнал пуст</div>
+  </div>
+
+  <script>
+    const APP_VERSION = "v0.2.3_dev";
+    const FORMAT_PRICES = { "2D": 350, "3D": 480, "IMAX": 700 };
+    const MORNING_DIVISOR = 2;
+    const HISTORY_KEY = "ekran_mobile_history";
+    const JOURNAL_KEY = "ekran_mobile_journal";
+
+    const txtEmployee = document.getElementById("txtEmployee");
+    const txtHall = document.getElementById("txtHall");
+    const txtSeats = document.getElementById("txtSeats");
+    const txtFormat = document.getElementById("txtFormat");
+    const txtSession = document.getElementById("txtSession");
+    const resultEl = document.getElementById("result");
+    const historyBox = document.getElementById("historyBox");
+    const journalBox = document.getElementById("journalBox");
+    const btnToggleLog = document.getElementById("btnToggleLog");
+    const receivePanel = document.getElementById("receivePanel");
+    const cameraPreview = document.getElementById("cameraPreview");
+    const receiveStatus = document.getElementById("receiveStatus");
+    document.getElementById("appVersion").textContent = APP_VERSION;
+
+    let historyLines = [];
+    let journalLines = [];
+
+    // QR transfer receiver state
+    let mediaStream = null;
+    let scanTimer = null;
+    let expectedTotal = null;
+    let receivedChunks = {};
+    let receivedEnd = false;
+
+    function getTimeHHMM() {
+      const now = new Date();
+      return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    }
+
+    function loadStorage() {
+      try {
+        const savedHistory = localStorage.getItem(HISTORY_KEY);
+        if (savedHistory) historyLines = JSON.parse(savedHistory);
+        const savedJournal = localStorage.getItem(JOURNAL_KEY);
+        if (savedJournal) journalLines = JSON.parse(savedJournal);
+      } catch (e) {
+        historyLines = [];
+      }
+      renderHistory();
+      renderJournal();
+    }
+
+    function saveHistory() {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyLines)); } catch (e) {}
+    }
+
+    function saveJournal() {
+      try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(journalLines)); } catch (e) {}
+    }
+
+    function writeLog(level, text) {
+      journalLines.push("[" + level + "] " + text);
+      saveJournal();
+      renderJournal();
+    }
+
+    function renderHistory() {
+      historyBox.textContent = historyLines.length > 0 ? historyLines.join("\n") : "История пуста";
+    }
+
+    function renderJournal() {
+      journalBox.textContent = journalLines.length > 0 ? journalLines.join("\n") : "Журнал пуст";
+    }
+
+    function formatEntry(employee, hall, seatsStr, format, session, message) {
+      const time = getTimeHHMM();
+      const userPart = employee ? ", " + employee : "";
+      return time + userPart + ", " + hall + ", " + seatsStr + ", " + format + ", " + session + " — " + message;
+    }
+
+    function inputAccepted(hall, seatsStr, format, session) {
+      if (!hall || !/^\d+$/.test(seatsStr)) return false;
+      const seats = parseInt(seatsStr, 10);
+      if (isNaN(seats) || seats <= 0) return false;
+      if (!Object.prototype.hasOwnProperty.call(FORMAT_PRICES, format)) return false;
+      if (session !== "обычно" && session !== "утро") return false;
+      return true;
+    }
+
+    function onCalculate() {
+      const employee = txtEmployee.value.trim();
+      const hall = txtHall.value.trim();
+      const seatsStr = txtSeats.value.trim();
+      const format = txtFormat.value.trim();
+      const session = txtSession.value.trim().toLowerCase();
+
+      if (!inputAccepted(hall, seatsStr, format, session)) {
+        const rejectMsg = "Ввод не принят";
+        resultEl.textContent = rejectMsg;
+        resultEl.className = "error";
+        writeLog("ERROR", formatEntry(employee, hall, seatsStr, format, session, rejectMsg));
+        return;
+      }
+
+      let price = FORMAT_PRICES[format];
+      if (session === "утро") price = Math.floor(price / MORNING_DIVISOR);
+
+      const total = parseInt(seatsStr, 10) * price;
+      const msg = "Билетный сбор сеанса: " + total;
+      resultEl.textContent = msg;
+      resultEl.className = "";
+
+      const entry = formatEntry(employee, hall, seatsStr, format, session, msg);
+      historyLines.push(entry);
+      saveHistory();
+      renderHistory();
+      writeLog("INFO", entry);
+    }
+
+    function onClear() {
+      historyLines = [];
+      saveHistory();
+      renderHistory();
+      resultEl.textContent = "";
+      resultEl.className = "";
+
+      const time = getTimeHHMM();
+      const employee = txtEmployee.value.trim();
+      const userPart = employee ? ", " + employee : "";
+      writeLog("INFO", time + userPart + " — История очищена");
+    }
+
+    function getFirstMissingChunk() {
+      if (expectedTotal === null) return null;
+      for (let i = 1; i <= expectedTotal; i++) {
+        if (!Object.prototype.hasOwnProperty.call(receivedChunks, i)) {
+          return i;
+        }
+      }
+      return null;
+    }
+
+    function handleQrPayload(payload) {
+      if (!payload) return;
+      if (payload.startsWith("START|")) {
+        const total = parseInt(payload.split("|")[1], 10);
+        if (!isNaN(total) && total >= 0) {
+          expectedTotal = total;
+          const miss = getFirstMissingChunk();
+          if (miss !== null) {
+            receiveStatus.textContent = "Ждём кусок " + miss;
+            receiveStatus.className = "receive-status";
+          }
+        }
+        return;
+      }
+
+      if (payload.startsWith("CHUNK|")) {
+        const parts = payload.split("|");
+        if (parts.length >= 4) {
+          const num = parseInt(parts[1], 10);
+          const total = parseInt(parts[2], 10);
+          const body = parts.slice(3).join("|");
+          if (!isNaN(total)) expectedTotal = total;
+          if (!isNaN(num) && num >= 1) {
+            receivedChunks[num] = body;
+          }
+          const miss = getFirstMissingChunk();
+          if (miss !== null) {
+            receiveStatus.textContent = "Ждём кусок " + miss;
+            receiveStatus.className = "receive-status";
+          } else if (receivedEnd) {
+            finishReceive();
+          } else {
+            receiveStatus.textContent = "Ждём код конца";
+          }
+        }
+        return;
+      }
+
+      if (payload === "END") {
+        receivedEnd = true;
+        const miss = getFirstMissingChunk();
+        if (expectedTotal !== null && miss === null) {
+          finishReceive();
+        } else if (miss !== null) {
+          receiveStatus.textContent = "Ждём кусок " + miss;
+          receiveStatus.className = "receive-status";
+        }
+      }
+    }
+
+    function finishReceive() {
+      const newHistory = [];
+      const newJournal = [];
+      for (let i = 1; i <= expectedTotal; i++) {
+        const raw = receivedChunks[i];
+        if (!raw) continue;
+        if (raw.startsWith("H|")) newHistory.push(raw.substring(2));
+        else if (raw.startsWith("L|")) newJournal.push(raw.substring(2));
+      }
+      historyLines = newHistory;
+      journalLines = newJournal;
+      saveHistory();
+      saveJournal();
+      renderHistory();
+      renderJournal();
+
+      receiveStatus.textContent = "Приём завершён";
+      receiveStatus.className = "receive-status done";
+      stopCamera();
+    }
+
+    function stopCamera() {
+      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      cameraPreview.srcObject = null;
+    }
+
+    async function startReceive() {
+      expectedTotal = null;
+      receivedChunks = {};
+      receivedEnd = false;
+      receivePanel.style.display = "block";
+      receiveStatus.textContent = "Ждём начало передачи...";
+      receiveStatus.className = "receive-status";
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        cameraPreview.srcObject = mediaStream;
+
+        if ("BarcodeDetector" in window) {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          scanTimer = setInterval(async () => {
+            if (cameraPreview.readyState < 2) return;
+            try {
+              const codes = await detector.detect(cameraPreview);
+              for (const c of codes) {
+                handleQrPayload(c.rawValue);
+              }
+            } catch (e) {}
+          }, 400);
+        }
+      } catch (e) {
+        receiveStatus.textContent = "Камера недоступна: разрешите доступ к камере";
+      }
+    }
+
+    document.getElementById("btnCalc").addEventListener("click", onCalculate);
+    document.getElementById("btnClear").addEventListener("click", onClear);
+    document.getElementById("btnReceive").addEventListener("click", startReceive);
+    document.getElementById("btnStopReceive").addEventListener("click", () => {
+      stopCamera();
+      receivePanel.style.display = "none";
+    });
+    btnToggleLog.addEventListener("click", function() {
+      const hidden = journalBox.style.display === "none";
+      journalBox.style.display = hidden ? "block" : "none";
+      btnToggleLog.textContent = hidden ? "Скрыть" : "Показать";
+      renderJournal();
+    });
+
+    loadStorage();
+  </script>
+</body>
+</html>
