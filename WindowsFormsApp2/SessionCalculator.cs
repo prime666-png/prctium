@@ -2,10 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using ScreenCinema;
 
 namespace ScreenCinema
 {
+    public class TransferFrame
+    {
+        public string Caption { get; set; }
+        public string Payload { get; set; }
+    }
+
     public class SessionCalculator
     {
         private static readonly Dictionary<string, int> FormatPrices = new Dictionary<string, int>
@@ -42,6 +47,48 @@ namespace ScreenCinema
             return historyLines.Count > 0
                 ? string.Join(Environment.NewLine, historyLines)
                 : "История пуста";
+        }
+
+        public List<TransferFrame> GetTransferFrames()
+        {
+            List<string> chunks = new List<string>();
+            foreach (string h in historyLines)
+                chunks.Add("H|" + h);
+
+            if (File.Exists(logFilePath))
+            {
+                string[] logs = File.ReadAllLines(logFilePath, Encoding.UTF8);
+                foreach (string l in logs)
+                {
+                    if (!string.IsNullOrWhiteSpace(l))
+                        chunks.Add("L|" + l);
+                }
+            }
+
+            List<TransferFrame> frames = new List<TransferFrame>();
+            int total = chunks.Count;
+            frames.Add(new TransferFrame
+            {
+                Caption = "Начало",
+                Payload = string.Format("START|{0}", total)
+            });
+
+            for (int i = 0; i < total; i++)
+            {
+                frames.Add(new TransferFrame
+                {
+                    Caption = string.Format("Кусок {0} из {1}", i + 1, total),
+                    Payload = string.Format("CHUNK|{0}|{1}|{2}", i + 1, total, chunks[i])
+                });
+            }
+
+            frames.Add(new TransferFrame
+            {
+                Caption = "Конец",
+                Payload = "END"
+            });
+
+            return frames;
         }
 
         public string ProcessRequest(string employee, string hall, string seatsStr, string format, string session)
