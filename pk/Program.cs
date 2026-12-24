@@ -1,3 +1,4 @@
+using QRCoder;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -161,48 +162,13 @@ namespace ScreenCinema
 
         private Bitmap RenderQrBitmap(string payload, int size)
         {
-            const int modules = 25;
-            int cell = size / (modules + 2);
-            int offset = (size - cell * modules) / 2;
-            Bitmap bmp = new Bitmap(size, size);
-
-            using (Graphics g = Graphics.FromImage(bmp))
+            using (QRCodeGenerator qrGenerator = new QRCodeGenerator())
+            using (QRCodeData qrCodeData = qrGenerator.CreateQrCode(payload ?? string.Empty, QRCodeGenerator.ECCLevel.M))
+            using (QRCode qrCode = new QRCode(qrCodeData))
+            using (Bitmap raw = qrCode.GetGraphic(8))
             {
-                g.Clear(Color.White);
-                Action<int, int> drawFinder = (fx, fy) =>
-                {
-                    g.FillRectangle(Brushes.Black, offset + fx * cell, offset + fy * cell, 7 * cell, 7 * cell);
-                    g.FillRectangle(Brushes.White, offset + (fx + 1) * cell, offset + (fy + 1) * cell, 5 * cell, 5 * cell);
-                    g.FillRectangle(Brushes.Black, offset + (fx + 2) * cell, offset + (fy + 2) * cell, 3 * cell, 3 * cell);
-                };
-
-                drawFinder(0, 0);
-                drawFinder(modules - 7, 0);
-                drawFinder(0, modules - 7);
-
-                byte[] hash;
-                using (SHA256 sha = SHA256.Create())
-                {
-                    hash = sha.ComputeHash(Encoding.UTF8.GetBytes(payload ?? string.Empty));
-                }
-
-                for (int y = 0; y < modules; y++)
-                {
-                    for (int x = 0; x < modules; x++)
-                    {
-                        bool inFinder = (x < 8 && y < 8) || (x >= modules - 8 && y < 8) || (x < 8 && y >= modules - 8);
-                        if (inFinder)
-                            continue;
-
-                        int bitIndex = (y * modules + x) % (hash.Length * 8);
-                        bool dark = ((hash[bitIndex / 8] >> (bitIndex % 8)) & 1) == 1;
-                        if (dark)
-                            g.FillRectangle(Brushes.Black, offset + x * cell, offset + y * cell, cell, cell);
-                    }
-                }
+                return new Bitmap(raw, new Size(size, size));
             }
-
-            return bmp;
         }
     }
 }
