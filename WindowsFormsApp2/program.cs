@@ -1,7 +1,10 @@
+using QRCoder;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Security.Cryptography;
+using System.Text;
 using System.Windows.Forms;
-using ScreenCinema;
 
 namespace ScreenCinema
 {
@@ -27,11 +30,12 @@ namespace ScreenCinema
         private readonly TextBox txtSession = new TextBox { Left = 110, Top = 185, Width = 280 };
         private readonly Button btnCalc = new Button { Text = "Рассчитать", Left = 110, Top = 225, Width = 135, Height = 30 };
         private readonly Button btnClear = new Button { Text = "Очистить", Left = 255, Top = 225, Width = 135, Height = 30 };
-        private readonly Label lblResult = new Label { Left = 20, Top = 268, Width = 460, Height = 26, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
+        private readonly Button btnTransfer = new Button { Text = "Передать на телефон", Left = 110, Top = 262, Width = 280, Height = 30 };
+        private readonly Label lblResult = new Label { Left = 20, Top = 302, Width = 460, Height = 24, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
         private readonly TextBox txtHistory = new TextBox
         {
             Left = 20,
-            Top = 320,
+            Top = 352,
             Width = 460,
             Height = 130,
             Multiline = true,
@@ -44,7 +48,7 @@ namespace ScreenCinema
         public MainForm()
         {
             Text = "Киносеть «Экран»";
-            ClientSize = new Size(500, 470);
+            ClientSize = new Size(500, 502);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -55,12 +59,12 @@ namespace ScreenCinema
             Controls.Add(new Label { Text = "Места", Left = 20, Top = 118, Width = 85 });
             Controls.Add(new Label { Text = "Формат", Left = 20, Top = 153, Width = 85 });
             Controls.Add(new Label { Text = "Сеанс", Left = 20, Top = 188, Width = 85 });
-            Controls.Add(new Label { Text = "История запросов", Left = 20, Top = 298, Width = 200 });
+            Controls.Add(new Label { Text = "История запросов", Left = 20, Top = 330, Width = 200 });
 
             Controls.AddRange(new Control[]
             {
                 txtEmployee, txtHall, txtSeats, txtFormat, txtSession,
-                btnCalc, btnClear, lblResult, txtHistory
+                btnCalc, btnClear, btnTransfer, lblResult, txtHistory
             });
 
             txtEmployee.Text = getCurrentUser();
@@ -68,6 +72,7 @@ namespace ScreenCinema
 
             btnCalc.Click += OnCalculate;
             btnClear.Click += OnClearHistory;
+            btnTransfer.Click += OnTransferToPhone;
         }
 
         private string getCurrentUser()
@@ -98,6 +103,72 @@ namespace ScreenCinema
         {
             string employee = txtEmployee.Text.Trim();
             txtHistory.Text = calculator.ClearHistory(employee);
+        }
+
+        private void OnTransferToPhone(object sender, EventArgs e)
+        {
+            List<TransferFrame> frames = calculator.GetTransferFrames();
+            using (QrTransferForm dialog = new QrTransferForm(frames))
+            {
+                dialog.ShowDialog(this);
+            }
+        }
+    }
+
+    public class QrTransferForm : Form
+    {
+        private readonly List<TransferFrame> frames;
+        private readonly PictureBox picQr = new PictureBox { Left = 50, Top = 20, Width = 240, Height = 240, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+        private readonly Label lblCaption = new Label { Left = 20, Top = 272, Width = 300, Height = 28, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 12, FontStyle.Bold) };
+        private readonly Button btnStop = new Button { Text = "Остановить передачу", Left = 85, Top = 310, Width = 170, Height = 32 };
+        private readonly Timer timer = new Timer { Interval = 2000 };
+        private int currentIndex = 0;
+
+        public QrTransferForm(List<TransferFrame> frames)
+        {
+            this.frames = frames;
+            Text = "Передача на телефон (QR)";
+            ClientSize = new Size(340, 360);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent;
+
+            Controls.AddRange(new Control[] { picQr, lblCaption, btnStop });
+
+            btnStop.Click += (s, e) => Close();
+            timer.Tick += (s, e) =>
+            {
+                currentIndex = (currentIndex + 1) % this.frames.Count;
+                ShowCurrentFrame();
+            };
+            FormClosed += (s, e) => timer.Stop();
+
+            ShowCurrentFrame();
+            timer.Start();
+        }
+
+        private void ShowCurrentFrame()
+        {
+            if (frames == null || frames.Count == 0)
+                return;
+
+            TransferFrame frame = frames[currentIndex];
+            lblCaption.Text = frame.Caption;
+            if (picQr.Image != null)
+                picQr.Image.Dispose();
+            picQr.Image = RenderQrBitmap(frame.Payload, 240);
+        }
+
+        private Bitmap RenderQrBitmap(string payload, int size)
+        {
+            using (QRCodeGenerator qrGenerator = new QRCodeGenerator())
+            using (QRCodeData qrCodeData = qrGenerator.CreateQrCode(payload ?? string.Empty, QRCodeGenerator.ECCLevel.M))
+            using (QRCode qrCode = new QRCode(qrCodeData))
+            using (Bitmap raw = qrCode.GetGraphic(8))
+            {
+                return new Bitmap(raw, new Size(size, size));
+            }
         }
     }
 }

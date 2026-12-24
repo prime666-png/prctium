@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-
+using QRCoder;
 namespace ScreenCinema
 {
     public class TransferFrame
